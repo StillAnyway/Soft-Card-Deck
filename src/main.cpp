@@ -1,95 +1,73 @@
 #include <SFML/Graphics.hpp>
-#include "./models/Card/Card.h"
-#include "./constants/Card_Constants.h"
-#include "models/Board/Board.h"
-#include "models/Deck/Deck.h"
-#include "utils/UUID/UUID.h"
-#include "views/Card/Card.h"
-#include "views/Deck/Deck.h"
-#include "views/Board/Board.h"
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
-#include <SFML/Window/Event.hpp>
-#include <SFML/Window/Keyboard.hpp>
-#include <algorithm>
-#include <deque>
-#include <iostream>
-#include <iterator>
-#include <ostream>
-#include <string>
-#include <vector>
 
-int main(){
-	std::deque<SoftCardDeck::CardModel> cardDeck, cardDeck2, cardDeck3;
-	cardDeck.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::JACK, SoftCardDeck::Suit::DIAMONDS));
-	cardDeck.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::QUEEN, SoftCardDeck::Suit::DIAMONDS));
-	cardDeck.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::KING, SoftCardDeck::Suit::DIAMONDS));
-	cardDeck.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::ACE, SoftCardDeck::Suit::DIAMONDS));
+#include "views/App/App.h"
 
-	cardDeck2.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::TWO, SoftCardDeck::Suit::SPADES));
-	cardDeck2.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::THREE, SoftCardDeck::Suit::SPADES));
-	cardDeck2.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::FOUR, SoftCardDeck::Suit::SPADES));
-	cardDeck2.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::FIVE, SoftCardDeck::Suit::HEARTS));
-	cardDeck2.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::SIX, SoftCardDeck::Suit::HEARTS));
+namespace {
 
-	cardDeck3.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::SEVEN, SoftCardDeck::Suit::HEARTS));
-	cardDeck3.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::EIGHT, SoftCardDeck::Suit::CLUBS));
-	cardDeck3.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::NINE, SoftCardDeck::Suit::CLUBS));
-	cardDeck3.push_back(SoftCardDeck::CardModel(SoftCardDeck::Rank::TEN, SoftCardDeck::Suit::CLUBS));
+constexpr float kLogicalWidth = 1200.0f;
+constexpr float kLogicalHeight = 850.0f;
 
-	std::vector<SoftCardDeck::DeckModel> deckModels;
-	deckModels.push_back(SoftCardDeck::DeckModel(cardDeck));
-	deckModels.push_back(SoftCardDeck::DeckModel(cardDeck2));
-	deckModels.push_back(SoftCardDeck::DeckModel(cardDeck3));
+void updateLetterboxView(sf::View &view, unsigned width, unsigned height) {
+	if (width == 0 || height == 0) {
+		return;
+	}
+	const float windowRatio = static_cast<float>(width) / static_cast<float>(height);
+	const float viewRatio = kLogicalWidth / kLogicalHeight;
+	if (windowRatio > viewRatio) {
+		const float viewportWidth = viewRatio / windowRatio;
+		view.setViewport(sf::FloatRect((1.0f - viewportWidth) / 2.0f, 0.0f, viewportWidth, 1.0f));
+	}
+	else {
+		const float viewportHeight = windowRatio / viewRatio;
+		view.setViewport(sf::FloatRect(0.0f, (1.0f - viewportHeight) / 2.0f, 1.0f, viewportHeight));
+	}
+}
 
-	SoftCardDeck::BoardModel myBoard(&deckModels[0], &deckModels[1], &deckModels[2]);
-	SoftCardDeck::BoardView boardView = myBoard;
+}
 
-	sf::RenderWindow window(sf::VideoMode(1000, 1000), "Playing Cards");
-	while(window.isOpen()){
-		window.clear();
+int main() {
+	sf::RenderWindow window(sf::VideoMode(1200, 850),
+		"Soft Card Deck - Saat Aath (7-8)", sf::Style::Default);
+	window.setFramerateLimit(60);
+	window.setKeyRepeatEnabled(false);
+
+	sf::View view(sf::FloatRect(0.0f, 0.0f, kLogicalWidth, kLogicalHeight));
+	window.setView(view);
+
+	SoftCardDeck::App app;
+	sf::Clock clock;
+
+	while (window.isOpen()) {
 		sf::Event event;
-		while(window.pollEvent(event)){
-			if(event.type == sf::Event::Closed){
+		while (window.pollEvent(event)) {
+			if (event.type == sf::Event::Closed) {
 				window.close();
+				break;
 			}
-			if(event.type == sf::Event::KeyPressed){
-				if(event.key.code == sf::Keyboard::Right){
-					myBoard.faced_up_deck()->next_card();
-				}
-				if(event.key.code == sf::Keyboard::Left){
-					myBoard.faced_up_deck()->previous_card();
-				}
-				if(event.key.code == sf::Keyboard::F){
-					myBoard.faced_up_deck()->current_card().flip();
-				}
-				if(event.key.code == sf::Keyboard::O){
-					myBoard.faced_up_deck()->flip_deck();
-				}
-				if(event.key.code == sf::Keyboard::Enter){
-					myBoard.faced_down_deck()->current_card().flip();
-					myBoard.faced_down_deck()->move_current_card_to(*myBoard.faced_up_deck());
-				}
-				if(event.key.code == sf::Keyboard::R){
-					myBoard.faced_up_deck()->move_current_card_to(*myBoard.removed_deck());
-				}
-				if(event.key.code == sf::Keyboard::S){
-					myBoard.faced_down_deck()->shuffle();
-					myBoard.faced_up_deck()->shuffle();
-				}
-				if(event.key.code == sf::Keyboard::M){
-					myBoard.faced_up_deck()->current_card().flip();
-					myBoard.faced_up_deck()->move_current_card_to(*myBoard.faced_down_deck());
-				}
-				if(event.key.code == sf::Keyboard::X){
-					while(myBoard.removed_deck()->size()){
-						myBoard.removed_deck()->move_current_card_to(*myBoard.faced_up_deck());
-					}
-				}
+			if (event.type == sf::Event::Resized) {
+				updateLetterboxView(view, event.size.width, event.size.height);
+				window.setView(view);
+			}
+			const sf::Vector2f mouse = window.mapPixelToCoords(
+				sf::Mouse::getPosition(window), view);
+			app.handleEvent(event, mouse);
+			if (app.consumeQuit()) {
+				window.close();
+				break;
 			}
 		}
-		window.clear(sf::Color(0, 125, 0));
-		boardView.display_board(100, 250, &window);
+		if (!window.isOpen()) {
+			break;
+		}
+
+		const float deltaSeconds = clock.restart().asSeconds();
+		app.update(deltaSeconds);
+
+		window.setView(view);
+		const sf::Vector2f mouse = window.mapPixelToCoords(
+			sf::Mouse::getPosition(window), view);
+		window.clear(sf::Color(3, 10, 8));
+		app.render(window, mouse);
 		window.display();
 	}
 	return 0;

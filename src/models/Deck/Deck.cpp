@@ -66,8 +66,12 @@ void SoftCardDeck::DeckModel::sort(){
 int SoftCardDeck::DeckModel::size(){return this->__deckSize;}
 
 void SoftCardDeck::DeckModel::add_card(SoftCardDeck::CardModel card){
+	const bool wasEmpty = this->__deckCards.empty();
 	this->__deckCards.push_back(card);
 	this->__deckSize = this->__deckCards.size();
+	if(wasEmpty){
+		this->__currentCard = this->__deckCards.begin();
+	}
 }
 
 void SoftCardDeck::DeckModel::delete_current_card(){

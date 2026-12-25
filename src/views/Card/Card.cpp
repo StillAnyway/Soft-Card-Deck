@@ -2,16 +2,17 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Texture.hpp>
+#include "../shared/AssetCache.h"
 
 SoftCardDeck::CardView::CardView(SoftCardDeck::CardModel &cardModel){
 	this->__cardController = &cardModel;
 }
 
 void SoftCardDeck::CardView::display_card(float xCoordinate, float yCoordinate, sf::RenderWindow *window){
-	sf::Texture texture;
-	if(!texture.loadFromFile(this->__cardController->path())){return;}
+	const sf::Texture* texture = SoftCardDeck::sharedAssetCache().textureForLegacyPath(this->__cardController->path());
+	if(texture == nullptr){return;}
 	sf::Sprite sprite;
-	sprite.setTexture(texture);
+	sprite.setTexture(*texture);
 	sprite.setPosition(xCoordinate, yCoordinate);
 	window->draw(sprite);
 }
